@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Travel Journal App</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            fontFamily: { sans: ["Prompt", "sans-serif"] },
+            colors: {
+              midnight: "#2c3630",
+              midnightLight: "#3d4a42",
+              lavender: "#e6ede8",
+              lavenderDark: "#cfe0d4",
+              matcha: "#a3b899",
+              leaf: "#557c67",
+              smoke: "#f7f3eb",
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      html { scroll-behavior: smooth; }
+      body { transition: background-color 0.3s, color 0.3s; }
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+      @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+      @keyframes zoomIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+      .animate-zoom-in { animation: zoomIn 0.3s ease-out forwards; }
+      .explore-active { background-color: #557c67 !important; color: #ffffff !important; box-shadow: 0 4px 14px rgba(85, 124, 103, 0.3); transform: scale(1.05); }
+      .dark .explore-active { background-color: #a3b899 !important; color: #2c3630 !important; box-shadow: 0 4px 14px rgba(163, 184, 153, 0.3); }
+    </style>
+  </head>
+  <body class="bg-smoke text-midnight dark:bg-midnight dark:text-lavender min-h-screen">
+    <div id="app-section">
+      <!-- Navbar -->
+      <nav class="bg-white/80 dark:bg-midnightLight/80 backdrop-blur-md sticky top-0 z-40 shadow-sm transition-colors duration-300">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+          <div class="flex items-center gap-2 text-2xl font-bold text-leaf dark:text-matcha cursor-pointer" onclick="switchTab('feed')">
+            <i class="fa-solid fa-compass"></i>
+            <span>Journey<span class="text-midnight dark:text-lavender">Log</span></span>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="themeToggle" class="w-10 h-10 rounded-full bg-lavender dark:bg-midnight text-midnight dark:text-matcha hover:shadow-md transition flex items-center justify-center">
+              <i id="themeIcon" class="fa-solid fa-moon"></i>
+            </button>
+            <div id="user-profile-zone">
+              <button onclick="openAuthModal()" class="px-4 py-2 bg-leaf text-white font-bold rounded-xl shadow hover:bg-opacity-90 transition text-sm">
+                <i class="fa-solid fa-right-to-bracket mr-2"></i>เข้าสู่ระบบ
+              </button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Main Dashboard -->
+      <main class="max-w-6xl mx-auto px-4 py-8 relative">
+        <!-- Tabs Navigation -->
+        <div class="flex space-x-2 bg-lavender dark:bg-midnightLight p-1.5 rounded-2xl shadow-sm mb-8 overflow-x-auto no-scrollbar">
+          <button onclick="switchTab('feed')" id="tab-btn-feed" class="tab-btn explore-active flex-[1.5] py-3.5 px-8 rounded-xl text-sm font-bold transition-all duration-300">
+            <i class="fa-solid fa-earth-americas mr-2"></i> Explore ทริปทั้งหมด
+          </button>
+          <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn flex-1 py-3 px-6 rounded-xl text-sm font-medium text-gray-500 dark:text-gray-300 hover:text-midnight dark:hover:text-lavender transition-all duration-300">
+            <i class="fa-solid fa-book-open mr-2"></i> My Dashboard
+          </button>
+          <button onclick="switchTab('chat')" id="tab-btn-chat" class="tab-btn flex-1 py-3 px-6 rounded-xl text-sm font-medium text-gray-500 dark:text-gray-300 hover:text-midnight dark:hover:text-lavender transition-all duration-300">
+            <i class="fa-solid fa-robot mr-2"></i> New Journal
+          </button>
+        </div>
+
+        <!-- Tab 1: Public Feed -->
+        <section id="tab-feed" class="tab-content block animate-fade-in">
+          <div class="mb-8 relative max-w-xl mx-auto">
+            <input type="text" id="feed-search" oninput="filterFeed()" placeholder="ค้นหาสถานที่ หรือชื่อทริป..." class="w-full pl-12 pr-4 py-4 rounded-full bg-white dark:bg-midnightLight shadow-md focus:outline-none focus:ring-2 focus:ring-leaf dark:text-lavender transition" />
+            <i class="fa-solid fa-magnifying-glass absolute left-5 top-5 text-gray-400 dark:text-gray-300"></i>
+          </div>
+          <div id="feed-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- Tab 2: My Dashboard -->
+        <section id="tab-dashboard" class="tab-content hidden animate-fade-in">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-gradient-to-br from-leaf to-matcha p-6 rounded-2xl shadow-md text-white dark:text-midnight text-center">
+              <div class="text-3xl font-bold mb-1" id="total-logs-count">0</div>
+              <div class="text-sm font-medium">สถานที่ที่บันทึก</div>
+            </div>
+            <div class="bg-white dark:bg-midnightLight p-6 rounded-2xl shadow-md text-center border border-lavender dark:border-gray-700">
+              <div class="text-3xl font-bold text-midnight dark:text-lavender mb-1" id="public-logs-count">0</div>
+              <div class="text-sm text-gray-500 dark:text-gray-300">สาธารณะ (Public)</div>
+            </div>
+          </div>
+          <h2 class="text-2xl font-bold mb-6 text-midnight dark:text-lavender border-b-2 border-leaf inline-block pb-2">แฟ้มบันทึกของฉัน</h2>
+          <div class="space-y-4" id="my-dashboard-list"></div>
+        </section>
+
+        <!-- Tab 3: New Journal AI Bot -->
+        <section id="tab-chat" class="tab-content hidden animate-fade-in max-w-3xl mx-auto">
+          <div class="bg-white dark:bg-midnightLight rounded-2xl shadow-xl overflow-hidden border border-lavender/50 dark:border-gray-700">
+            <div class="bg-gradient-to-r from-leaf to-matcha p-4 flex items-center gap-3">
+              <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow">
+                <i class="fa-solid fa-robot text-leaf text-xl"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-white dark:text-midnight">NatureBot Guide</h3>
+                <p class="text-xs text-white/80 dark:text-midnight/70">พร้อมบันทึกความทรงจำของคุณแล้ว 🌿</p>
+              </div>
+            </div>
+            <div id="chatWindow" class="h-[500px] overflow-y-auto p-6 space-y-6 bg-smoke/50 dark:bg-midnight/30"></div>
+            <div class="p-4 bg-white dark:bg-midnightLight border-t border-lavender/50 dark:border-gray-700">
+              <form id="chatForm" onsubmit="handleChatSubmit(event)" class="flex gap-2 relative">
+                <input type="text" id="chatInputText" class="flex-1 bg-smoke dark:bg-midnight rounded-full px-5 py-3 focus:outline-none focus:ring-2 focus:ring-leaf dark:text-lavender transition" placeholder="พิมพ์ข้อความที่นี่..." autocomplete="off" />
+                <select id="chatInputSelect" class="hidden flex-1 bg-smoke dark:bg-midnight rounded-full px-5 py-3 focus:outline-none focus:ring-2 focus:ring-leaf dark:text-lavender transition">
+                  <option value="Public">🌍 สาธารณะ (Public)</option>
+                  <option value="Private">🔒 ส่วนตัว (Private)</option>
+                </select>
+                <input type="date" id="chatInputDate" class="hidden flex-1 bg-smoke dark:bg-midnight rounded-full px-5 py-3 focus:outline-none focus:ring-2 focus:ring-leaf dark:text-lavender transition" />
+                <label id="chatInputFileLabel" class="hidden flex-1 cursor-pointer items-center justify-center bg-lavender dark:bg-midnight rounded-full px-5 py-3 border-2 border-dashed border-leaf hover:bg-matcha/20 transition text-midnight dark:text-matcha font-medium">
+                  <i class="fa-solid fa-cloud-arrow-up mr-2"></i> เลือกรูปภาพทริปของคุณ
+                  <input type="file" id="chatInputFile" class="hidden" accept="image/*" onchange="handleFileUpload(event)" />
+                </label>
+                <button type="submit" id="chatSendBtn" class="w-12 h-12 bg-leaf hover:bg-opacity-90 text-white rounded-full flex items-center justify-center shadow-md transition transform hover:scale-105">
+                  <i class="fa-solid fa-paper-plane"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Floating Action Button -->
+    <button onclick="quickGoToNewJournal()" class="fixed bottom-6 right-6 z-50 bg-leaf dark:bg-matcha text-white dark:text-midnight w-14 h-14 rounded-full shadow-xl flex items-center justify-center transition-all hover:scale-110 active:scale-95 group" title="เพิ่มทริปใหม่กับ AI">
+      <i class="fa-solid fa-plus text-xl group-hover:rotate-90 transition-transform duration-300"></i>
+    </button>
+
+    <!-- Auth Modal -->
+    <div id="auth-modal" class="fixed inset-0 bg-midnight/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+      <div class="bg-white dark:bg-midnightLight p-8 rounded-3xl shadow-2xl w-full max-w-md animate-zoom-in border border-lavender dark:border-gray-700 relative">
+        <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 dark:hover:text-white text-xl">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="text-center mb-6">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-gradient-to-tr from-leaf to-matcha text-white text-2xl shadow-lg mb-3">
+            <i class="fa-solid fa-compass"></i>
+          </div>
+          <h1 class="text-2xl font-bold text-midnight dark:text-lavender">JourneyLog</h1>
+          <p class="text-gray-500 dark:text-gray-300 mt-1 text-sm" id="auth-subtitle">เข้าสู่ระบบเพื่อจัดการข้อมูลการเดินทาง</p>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4 block">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">อีเมล</label>
+            <div class="relative">
+              <i class="fa-solid fa-envelope absolute left-4 top-3 text-gray-400"></i>
+              <input type="email" id="login-email" required class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-smoke dark:bg-midnight border-none focus:ring-2 focus:ring-leaf dark:text-lavender transition text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">รหัสผ่าน</label>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-4 top-3 text-gray-400"></i>
+              <input type="password" id="login-password" required class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-smoke dark:bg-midnight border-none focus:ring-2 focus:ring-leaf dark:text-lavender transition text-sm" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-midnight text-white dark:bg-lavender dark:text-midnight font-bold rounded-xl hover:shadow-lg transform hover:-translate-y-0.5 transition duration-300 text-sm">เข้าสู่ระบบ</button>
+          <p class="text-center text-xs text-gray-500 dark:text-gray-400 mt-3">ยังไม่มีบัญชีใช่ไหม? <button type="button" onclick="toggleAuthMode()" class="text-leaf font-bold hover:underline focus:outline-none">สมัครสมาชิก</button></p>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">ชื่อจริง / ชื่อเรียก</label>
+            <div class="relative">
+              <i class="fa-solid fa-user absolute left-4 top-3 text-gray-400"></i>
+              <input type="text" id="reg-name" required class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-smoke dark:bg-midnight border-none focus:ring-2 focus:ring-leaf dark:text-lavender transition text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">อีเมล</label>
+            <div class="relative">
+              <i class="fa-solid fa-envelope absolute left-4 top-3 text-gray-400"></i>
+              <input type="email" id="reg-email" required class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-smoke dark:bg-midnight border-none focus:ring-2 focus:ring-leaf dark:text-lavender transition text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">รหัสผ่าน</label>
+            <div class="relative">
+              <i class="fa-solid fa-lock absolute left-4 top-3 text-gray-400"></i>
+              <input type="password" id="reg-password" required class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-smoke dark:bg-midnight border-none focus:ring-2 focus:ring-leaf dark:text-lavender transition text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">รูปถ่ายโปรไฟล์ (Avatar)</label>
+            <input type="file" id="reg-avatar" accept="image/*" class="w-full text-xs dark:text-lavender mt-1 cursor-pointer" />
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-leaf text-white font-bold rounded-xl hover:bg-green-600 hover:shadow-lg transform hover:-translate-y-0.5 transition duration-300 text-sm">สมัครสมาชิก</button>
+          <p class="text-center text-xs text-gray-500 dark:text-gray-400 mt-3">มีบัญชีอยู่แล้ว? <button type="button" onclick="toggleAuthMode()" class="text-midnight dark:text-lavender font-bold hover:underline focus:outline-none">กลับไปเข้าสู่ระบบ</button></p>
+        </form>
+      </div>
+    </div>
+
+    <!-- Post Detail Modal -->
+    <div id="post-modal" class="fixed inset-0 bg-midnight/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+      <div class="bg-white dark:bg-midnightLight rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 flex flex-col relative" id="post-modal-content">
+        <button onclick="closePostModal()" class="absolute top-4 right-4 z-10 w-10 h-10 bg-black/40 hover:bg-black/70 text-white rounded-full flex items-center justify-center backdrop-blur-md transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="relative w-full h-64 sm:h-80 flex-shrink-0 group cursor-pointer" onclick="openLightbox(document.getElementById('modal-img').src)">
+          <img id="modal-img" src="" class="w-full h-full object-cover" />
+        </div>
+        <div class="p-6 overflow-y-auto no-scrollbar text-midnight dark:text-lavender">
+          <div class="flex items-center gap-2 text-sm text-leaf dark:text-matcha font-semibold mb-2">
+            <i class="fa-solid fa-location-dot"></i><span id="modal-location"></span>
+          </div>
+          <h2 id="modal-title" class="text-2xl font-bold mb-4"></h2>
+
+          <div class="flex items-center justify-between gap-3 mb-4 pb-4 border-b border-gray-100 dark:border-gray-700">
+            <div class="flex items-center gap-3">
+              <!-- ส่วนแสดง Avatar คนโพสต์ใน Modal รายละเอียด -->
+              <div id="modal-avatar-container" class="w-10 h-10 rounded-full overflow-hidden bg-leaf flex items-center justify-center text-white text-sm font-bold shadow"></div>
+              <div>
+                <p id="modal-username" class="text-sm font-bold"></p>
+                <p class="text-xs text-gray-400" id="modal-date"></p>
+              </div>
+            </div>
+          </div>
+          <p id="modal-desc" class="text-gray-600 dark:text-gray-300 leading-relaxed whitespace-pre-line text-base"></p>
+        </div>
+      </div>
+    </div>
+
+<!-- ==================== MODAL: VIEW USER BOARD ==================== -->
+<div id="user-board-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-midnight/60 backdrop-blur-xs hidden opacity-0 transition-opacity duration-300" onclick="closeUserBoardModal(event)">
+  <div id="user-board-content" class="bg-white dark:bg-midnightLight w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl transform scale-95 transition-transform duration-300 max-h-[85vh] flex flex-col">
+    <!-- Header ส่วนหัวโปรไฟล์ -->
+    <div class="p-6 bg-gradient-to-r from-leaf/10 to-matcha/10 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <div id="ub-avatar-container" class="w-16 h-16 rounded-full bg-gradient-to-tr from-leaf to-matcha text-white font-bold flex items-center justify-center text-xl shadow-md overflow-hidden">
+          <!-- รูปหรืออักษรย่อจะมาใส่ตรงนี้ -->
+        </div>
+        <div>
+          <h3 id="ub-username" class="text-xl font-bold text-midnight dark:text-lavender">นักเดินทาง</h3>
+          <p class="text-xs text-gray-400">บันทึกการเดินทางที่แบ่งปันร่วมกัน</p>
+        </div>
+      </div>
+      <button onclick="closeUserBoardModal(null, true)" class="w-8 h-8 rounded-full bg-white dark:bg-midnight text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 flex items-center justify-center shadow-sm transition">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    
+    <!-- Body รายการโพสต์ -->
+    <div class="p-6 overflow-y-auto flex-1 bg-gray-50/50 dark:bg-midnight/20">
+      <div id="ub-posts-list" class="space-y-4">
+        <!-- รายการโพสต์ของผู้ใช้นั้นจะมาแสดงตรงนี้ -->
+      </div>
+    </div>
+  </div>
+</div>
+
+    <div id="lightbox" class="fixed inset-0 bg-black/95 z-[60] hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-300" onclick="closeLightbox(event)">
+      <img id="lightbox-img" src="" class="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl transform scale-95 transition-transform duration-300" />
+    </div>
+
+<!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+      let currentViewingPost = null;
+      const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwSSRfygRAEr-ufECbVy77_n5VZCuro6ytK4Ov6jTbMIJd6CdMhKgMR88ScgQUjuxpu/exec";
+      let allPosts = [];
+      let currentUser = null;
+
+      // ปรับปรุงการถอดรูปภาพสากลของกูเกิลให้ไม่มีข้อผิดพลาด
+      function getValidImageUrl(url) {
+        if (!url) return "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80";
+        var match = url.match(/id=([-\w]{25,})/);
+        if (!match) match = url.match(/file\/d\/([-\w]{25,})/);
+        if (match && match[1]) return "https://lh3.googleusercontent.com/d/" + match[1] + "=w800";
+        return url;
+      }
+
+      const Toast = Swal.mixin({
+        toast: true,
+        position: "top-end",
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true,
+        background: document.documentElement.classList.contains("dark") ? "#1e1b4b" : "#ffffff",
+        color: document.documentElement.classList.contains("dark") ? "#f3e8ff" : "#1e1b4b",
+      });
+
+      window.addEventListener("DOMContentLoaded", () => {
+        const savedUser = localStorage.getItem("currentUser");
+        if (savedUser) {
+          currentUser = JSON.parse(savedUser);
+          updateNavbarUI();
+        }
+        fetchCloudData();
+        setupRegisterPreview();
+      });
+
+      function setupRegisterPreview() {
+        const regAvatarInput = document.getElementById("reg-avatar");
+        if (regAvatarInput) {
+          regAvatarInput.addEventListener("change", function(e) {
+            const file = e.target.files[0];
+            let previewZone = document.getElementById("reg-avatar-preview");
+            
+            if (!previewZone) {
+              previewZone = document.createElement("div");
+              previewZone.id = "reg-avatar-preview";
+              previewZone.className = "mt-3 flex justify-center";
+              regAvatarInput.parentNode.appendChild(previewZone);
+            }
+
+            if (file) {
+              const reader = new FileReader();
+              reader.onload = function(event) {
+                previewZone.innerHTML = `<img src="${event.target.result}" class="w-20 h-20 object-cover rounded-full border-2 border-leaf/40 shadow-sm animate-fade-in">`;
+              };
+              reader.readAsDataURL(file);
+            } else {
+              previewZone.innerHTML = "";
+            }
+          });
+        }
+      }
+
+      function listenSwalImagePreview(inputId, previewContainerId, isAvatar = false) {
+        setTimeout(() => {
+          const fileInput = document.getElementById(inputId);
+          const previewZone = document.getElementById(previewContainerId);
+          if (fileInput && previewZone) {
+            fileInput.addEventListener("change", function(e) {
+              const file = e.target.files[0];
+              if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                  const imgClass = isAvatar 
+                    ? "w-24 h-24 object-cover rounded-full mx-auto border-4 border-leaf/30 shadow-md animate-fade-in" 
+                    : "w-full h-36 object-cover rounded-xl border border-gray-200 dark:border-gray-700 shadow-inner animate-fade-in";
+                  previewZone.innerHTML = `<img src="${event.target.result}" class="${imgClass}">`;
+                };
+                reader.readAsDataURL(file);
+              }
+            });
+          }
+        }, 150); // เพิ่มเวลาเพื่อให้แน่ใจว่า Elements ถูกสร้างใน DOM แล้ว
+      }
+
+      const authModal = document.getElementById("auth-modal");
+      function openAuthModal() {
+        authModal.classList.remove("hidden");
+        setTimeout(() => authModal.classList.remove("opacity-0"), 10);
+      }
+      function closeAuthModal() {
+        authModal.classList.add("opacity-0");
+        setTimeout(() => authModal.classList.add("hidden"), 300);
+      }
+
+      function toggleAuthMode() {
+        const loginForm = document.getElementById("login-form");
+        const registerForm = document.getElementById("register-form");
+        const subtitle = document.getElementById("auth-subtitle");
+        
+        const previewZone = document.getElementById("reg-avatar-preview");
+        if(previewZone) previewZone.innerHTML = "";
+        
+        if (loginForm.classList.contains("hidden")) {
+          loginForm.classList.replace("hidden", "block");
+          registerForm.classList.replace("block", "hidden");
+          subtitle.innerText = "เข้าสู่ระบบเพื่อจัดการข้อมูลการเดินทาง";
+        } else {
+          loginForm.classList.replace("block", "hidden");
+          registerForm.classList.replace("hidden", "block");
+          subtitle.innerText = "สร้างบัญชีใหม่เพื่อเริ่มการเดินทาง";
+        }
+      }
+
+      function switchTab(tabId) {
+        if ((tabId === "dashboard" || tabId === "chat") && !currentUser) {
+          Swal.fire({
+            title: "ต้องการเข้าสู่ระบบ",
+            text: "กรุณาเข้าสู่ระบบเพื่อใช้งานพื้นที่ส่วนตัวและบันทึกบันทึกการเดินทางใหม่ครับ",
+            icon: "info",
+            showCancelButton: true,
+            confirmButtonText: "เข้าสู่ระบบ",
+            cancelButtonText: "ยกเลิก",
+            confirmButtonColor: "#557c67",
+          }).then((result) => {
+            if (result.isConfirmed) openAuthModal();
+          });
+          return;
+        }
+        document.querySelectorAll(".tab-content").forEach((el) => el.classList.add("hidden"));
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+          btn.className = "tab-btn flex-1 py-3 px-6 rounded-xl text-sm font-medium text-gray-500 dark:text-gray-300 hover:text-midnight dark:hover:text-lavender transition-all duration-300";
+        });
+        document.getElementById("tab-btn-feed").classList.add("flex-[1.5]");
+        document.getElementById(`tab-${tabId}`).classList.remove("hidden");
+        if (tabId === "feed") {
+          document.getElementById(`tab-btn-${tabId}`).className = "tab-btn explore-active flex-[1.5] py-3.5 px-8 rounded-xl text-sm font-bold transition-all duration-300";
+        } else {
+          document.getElementById(`tab-btn-${tabId}`).className = "tab-btn active flex-1 py-3 px-6 rounded-xl text-sm font-semibold transition-all duration-300 bg-white dark:bg-midnight text-leaf shadow-sm transform scale-105";
+        }
+        renderUI();
+      }
+
+      function quickGoToNewJournal() {
+        if (!currentUser) {
+          Swal.fire({
+            title: "ต้องการเข้าสู่ระบบ",
+            text: "กรุณาเข้าสู่ระบบก่อน เพื่อเริ่มใช้งานระบบผู้ช่วยเขียนบันทึกการเดินทางครับ",
+            icon: "info",
+            showCancelButton: true,
+            confirmButtonText: "เข้าสู่ระบบ",
+            cancelButtonText: "ยกเลิก",
+            confirmButtonColor: "#557c67",
+          }).then((result) => {
+            if (result.isConfirmed) openAuthModal();
+          });
+          return;
+        }
+        switchTab("chat");
+      }
+
+      async function handleLogin(e) {
+        e.preventDefault();
+        const email = document.getElementById("login-email").value;
+        const password = document.getElementById("login-password").value;
+
+        Swal.fire({ title: "กำลังเข้าสู่ระบบ...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        try {
+          const response = await fetch(WEB_APP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify({ action: "login", Email: email, PasswordHash: password }),
+          });
+          const resData = await response.json();
+
+          if (resData.status) {
+            currentUser = {
+              UserID: resData.data.UserID,
+              Name: resData.data.Name,
+              Avatar: getValidImageUrl(resData.data.Avatar),
+              IsNamePrivate: resData.data.IsNamePrivate || false,
+              IsAvatarPrivate: resData.data.IsAvatarPrivate || false
+            };
+            localStorage.setItem("currentUser", JSON.stringify(currentUser));
+            updateNavbarUI();
+            closeAuthModal();
+            Swal.close();
+            Toast.fire({ icon: "success", title: `ยินดีต้อนรับคุณ ${currentUser.Name}` });
+            fetchCloudData();
+          } else {
+            Swal.fire({ title: "เข้าสู่ระบบล้มเหลว", text: resData.message, icon: "error" });
+          }
+        } catch (err) {
+          Swal.fire({ title: "เกิดข้อผิดพลาด", text: "ไม่สามารถติดต่อเซิร์ฟเวอร์ได้", icon: "error" });
+        }
+      }
+
+      async function handleRegister(e) {
+        e.preventDefault();
+        const name = document.getElementById("reg-name").value;
+        const email = document.getElementById("reg-email").value;
+        const password = document.getElementById("reg-password").value;
+        const avatarFile = document.getElementById("reg-avatar").files[0];
+
+        Swal.fire({ title: "กำลังสร้างบัญชี...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+        const submitRegister = (avatarBase64 = "", avatarMime = "") => {
+          fetch(WEB_APP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify({
+              action: "register",
+              Name: name,
+              Email: email,
+              PasswordHash: password,
+              AvatarBase64: avatarBase64,
+              AvatarMimeType: avatarMime
+            }),
+          })
+          .then(res => res.json())
+          .then(resData => {
+            if (resData.status) {
+              currentUser = { 
+                UserID: resData.data.UserID, 
+                Name: name, 
+                Avatar: getValidImageUrl(resData.data.Avatar),
+                IsNamePrivate: false,
+                IsAvatarPrivate: false
+              };
+              localStorage.setItem("currentUser", JSON.stringify(currentUser));
+              updateNavbarUI();
+              closeAuthModal();
+              Swal.close();
+              Toast.fire({ icon: "success", title: "ลงทะเบียนและเข้าสู่ระบบสำเร็จ!" });
+              fetchCloudData();
+            } else {
+              Swal.fire({ title: "ลงทะเบียนล้มเหลว", text: resData.message, icon: "error" });
+            }
+          })
+          .catch(() => Swal.fire({ title: "เกิดข้อผิดพลาด", text: "ไม่สามารถส่งข้อมูลได้", icon: "error" }));
+        };
+
+        if (avatarFile) {
+          const reader = new FileReader();
+          reader.onload = (event) => submitRegister(event.target.result, avatarFile.type);
+          reader.readAsDataURL(avatarFile);
+        } else {
+          submitRegister();
+        }
+      }
+
+      function handleLogout() {
+        currentUser = null;
+        localStorage.removeItem("currentUser");
+        updateNavbarUI();
+        switchTab("feed");
+        Toast.fire({ icon: "info", title: "ออกจากระบบเรียบร้อย" });
+      }
+
+      function updateNavbarUI() {
+        const zone = document.getElementById("user-profile-zone");
+        if (currentUser) {
+          let avatarElement = (currentUser.Avatar && !currentUser.Avatar.includes("photo-1507525428034"))
+            ? `<img src="${currentUser.Avatar}" class="w-full h-full object-cover" />` 
+            : currentUser.Name.substring(0, 2).toUpperCase();
+            
+          zone.innerHTML = `
+            <div class="flex items-center gap-2">
+                <button onclick="openEditProfileModal()" class="w-10 h-10 rounded-full overflow-hidden bg-gradient-to-tr from-leaf to-matcha flex items-center justify-center text-white font-bold shadow-md text-sm hover:scale-105 transition" title="ตั้งค่าความเป็นส่วนตัว & โปรไฟล์">
+                    ${avatarElement}
+                </button>
+                <button onclick="handleLogout()" class="w-9 h-9 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:shadow-md transition flex items-center justify-center ml-1" title="ออกจากระบบ">
+                    <i class="fa-solid fa-right-from-bracket text-sm"></i>
+                </button>
+            </div>
+          `;
+        } else {
+          zone.innerHTML = `
+            <button onclick="openAuthModal()" class="px-4 py-2 bg-leaf text-white font-bold rounded-xl shadow hover:bg-opacity-90 transition text-sm">
+                <i class="fa-solid fa-right-to-bracket mr-2"></i>เข้าสู่ระบบ
+            </button>
+          `;
+        }
+      }
+
+async function openEditProfileModal() {
+        if(!currentUser) return;
+        
+        let currentAvatarHtml = (currentUser.Avatar && !currentUser.Avatar.includes("photo-1507525428034")) 
+          ? `<img src="${currentUser.Avatar}" class="w-24 h-24 object-cover rounded-full mx-auto border-4 border-leaf/30 shadow-md">`
+          : `<div class="w-24 h-24 rounded-full bg-gradient-to-tr from-leaf to-matcha text-white font-bold flex items-center justify-center text-2xl mx-auto shadow-md">${currentUser.Name.substring(0, 2).toUpperCase()}</div>`;
+
+        listenSwalImagePreview("profile-file", "profile-preview-zone", true);
+
+        const { value: formValues } = await Swal.fire({
+          title: "⚙️ จัดการบัญชีผู้ใช้งาน",
+          html:
+            `<div class="space-y-4 text-left font-sans text-midnight dark:text-lavender">` +
+            `  <!-- โซนภาพโปรไฟล์ -->` +
+            `  <div class="bg-gray-50 dark:bg-midnight/40 p-4 rounded-2xl text-center">` +
+            `     <div id="profile-preview-zone" class="mb-3">${currentAvatarHtml}</div>` +
+            `     <label class="cursor-pointer bg-white dark:bg-midnightLight border border-gray-200 dark:border-gray-700 hover:bg-gray-50 px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 shadow-sm transition">` +
+            `        <i class="fa-solid fa-camera text-leaf"></i> เปลี่ยนรูปโปรไฟล์` +
+            `        <input type="file" id="profile-file" class="hidden" accept="image/*">` +
+            `     </label>` +
+            `  </div>` +
+            `  ` +
+            `  <!-- แก้ไขส่วน Input ป้องกันปัญหาแถบสีเทาทับซ้อน -->` +
+            `  <div>` +
+            `     <label class="text-xs font-bold block text-gray-400 uppercase tracking-wider mb-1">ชื่อที่ระบบแสดง</label>` +
+            `     <div class="relative flex items-center">` +
+            `        <span class="absolute left-3 text-gray-400 z-10"><i class="fa-solid fa-user-tag text-xs"></i></span>` +
+            `        <input id="profile-name" type="text" class="w-full !m-0 pl-9 pr-4 py-2.5 bg-white dark:bg-midnightLight border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:border-leaf focus:ring-1 focus:ring-leaf shadow-xs outline-none text-midnight dark:text-lavender" value="${currentUser.Name}">` +
+            `     </div>` +
+            `  </div>` +
+            `  ` +
+            `  <!-- โหมดความเป็นส่วนตัว -->` +
+            `  <div class="bg-leaf/5 dark:bg-leaf/10 p-3.5 rounded-2xl border border-leaf/10 space-y-3">` +
+            `     <h4 class="text-xs font-bold text-leaf flex items-center gap-1"><i class="fa-solid fa-shield-halved"></i> การตั้งค่าความปลอดภัย (Private Mode)</h4>` +
+            `     <div class="flex items-center justify-between bg-white dark:bg-midnightLight p-2.5 rounded-xl shadow-2xs">` +
+            `        <span class="text-xs font-medium"><i class="fa-solid fa-user-secret mr-1 text-gray-400"></i> ซ่อนชื่อจริงของคุณ (แสดงเป็น: "นักเดินทาง")</span>` +
+            `        <input type="checkbox" id="profile-name-private" class="w-4 h-4 rounded text-leaf focus:ring-leaf" ${currentUser.IsNamePrivate ? "checked" : ""}>` +
+            `     </div>` +
+            `     <div class="flex items-center justify-between bg-white dark:bg-midnightLight p-2.5 rounded-xl shadow-2xs">` +
+            `        <span class="text-xs font-medium"><i class="fa-solid fa-image-portrait mr-1 text-gray-400"></i> ซ่อนรูปโปรไฟล์จริงทั้งหมดบนบอร์ด</span>` +
+            `        <input type="checkbox" id="profile-avatar-private" class="w-4 h-4 rounded text-leaf focus:ring-leaf" ${currentUser.IsAvatarPrivate ? "checked" : ""}>` +
+            `     </div>` +
+            `  </div>` +
+            `</div>`,
+          focusConfirm: false,
+          showCancelButton: true,
+          confirmButtonText: '<i class="fa-solid fa-check mr-1"></i> บันทึกข้อมูล',
+          cancelButtonText: 'ยกเลิก',
+          confirmButtonColor: "#557c67",
+          customClass: { popup: 'rounded-2xl shadow-xl' },
+          preConfirm: () => {
+            return {
+              name: document.getElementById("profile-name").value,
+              isNamePrivate: document.getElementById("profile-name-private").checked,
+              isAvatarPrivate: document.getElementById("profile-avatar-private").checked,
+              fileElement: document.getElementById("profile-file").files[0],
+            };
+          },
+        });
+
+        if (formValues) {
+          if (!formValues.name.trim()) {
+            Swal.fire("ข้อผิดพลาด", "ชื่อเรียกต้องไม่เป็นช่องว่าง", "warning");
+            return;
+          }
+
+          Swal.fire({ title: "กำลังอัปเดตโปรไฟล์...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+          const sendUpdateProfile = (base64Str = "", mimeStr = "") => {
+            fetch(WEB_APP_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain" },
+              body: JSON.stringify({
+                action: "updateProfile",
+                UserID: currentUser.UserID,
+                Name: formValues.name,
+                IsNamePrivate: formValues.isNamePrivate,
+                IsAvatarPrivate: formValues.isAvatarPrivate,
+                AvatarBase64: base64Str,
+                AvatarMimeType: mimeStr,
+              }),
+            })
+              .then((res) => res.json())
+              .then((resData) => {
+                if (resData.status) {
+                  currentUser = {
+                    UserID: resData.data.UserID,
+                    Name: resData.data.Name,
+                    Avatar: getValidImageUrl(resData.data.Avatar),
+                    IsNamePrivate: resData.data.IsNamePrivate === true || resData.data.IsNamePrivate === "true",
+                    IsAvatarPrivate: resData.data.IsAvatarPrivate === true || resData.data.IsAvatarPrivate === "true"
+                  };
+                  localStorage.setItem("currentUser", JSON.stringify(currentUser));
+                  updateNavbarUI();
+                  Swal.fire("สำเร็จ!", "อัปเดตข้อมูลโปรไฟล์เรียบร้อย", "success");
+                  fetchCloudData();
+                } else {
+                  Swal.fire("ล้มเหลว", resData.message, "error");
+                }
+              })
+              .catch(() => Swal.fire("ข้อผิดพลาด", "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้", "error"));
+          };
+
+          if (formValues.fileElement) {
+            const reader = new FileReader();
+            reader.onload = (e) => sendUpdateProfile(e.target.result, formValues.fileElement.type);
+            reader.readAsDataURL(formValues.fileElement);
+          } else {
+            sendUpdateProfile();
+          }
+        }
+      }
+
+      async function fetchCloudData() {
+        renderSkeletons();
+        try {
+          const response = await fetch(WEB_APP_URL);
+          const resData = await response.json();
+          if (resData.status && Array.isArray(resData.data)) {
+            allPosts = resData.data;
+          } else {
+            allPosts = [];
+          }
+          renderUI();
+        } catch (error) {
+          allPosts = [];
+          document.getElementById("feed-grid").innerHTML = `<p class="text-center text-red-500 col-span-full">โหลดข้อมูลไม่สำเร็จ</p>`;
+        }
+      }
+
+      function renderUI() {
+        const feedGrid = document.getElementById("feed-grid");
+        const dashboardList = document.getElementById("my-dashboard-list");
+
+        const publicPosts = allPosts.filter((p) => p.Status === "Public" || p.Status === "สาธารณะ");
+        if (publicPosts.length === 0) {
+          feedGrid.innerHTML = `<p class="text-center text-gray-400 col-span-full py-8">ไม่มีบันทึกการเดินทางในขณะนี้</p>`;
+        } else {
+          feedGrid.innerHTML = publicPosts
+            .map((post) => {
+              const displayName = post.UserName || "นักเดินทาง";
+              const postStr = encodeURIComponent(JSON.stringify(post));
+              
+              return `
+                <div class="group bg-white dark:bg-midnightLight rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-transparent dark:border-gray-700 animate-fade-in flex flex-col justify-between">
+                    <div onclick="openPostModal(JSON.parse(decodeURIComponent('${postStr}')))" class="cursor-pointer">
+                        <div class="h-48 overflow-hidden relative">
+                            <img src="${getValidImageUrl(post.ImageURL)}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                            <div class="absolute top-3 left-3 bg-white/90 dark:bg-midnight/90 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-bold text-midnight dark:text-lavender">
+                                <i class="fa-solid fa-location-dot text-leaf mr-1"></i> ${post.Location}
+                            </div>
+                        </div>
+                        <div class="p-5 pb-2">
+                            <h3 class="text-lg font-bold mb-1 text-midnight dark:text-lavender">${post.Title}</h3>
+                            <p class="text-xs text-gray-400 mb-2">${post.Date || ""}</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-300 line-clamp-2">${post.Description}</p>
+                        </div>
+                    </div>
+                    <div class="px-5 pb-5 pt-2 border-t border-gray-50 dark:border-gray-800 flex justify-end">
+                        <button onclick="viewUserBoard('${post.UserID}', '${displayName}', '${post.UserAvatar}')" class="text-xs text-leaf font-bold hover:text-matcha transition flex items-center gap-1 bg-leaf/5 hover:bg-leaf/10 px-2.5 py-1.5 rounded-lg">
+                            <i class="fa-regular fa-user"></i> โดย ${displayName}
+                        </button>
+                    </div>
+                </div>
+              `;
+            }).join("");
+        }
+
+        if (currentUser) {
+          const myPosts = allPosts.filter((p) => p.UserID === currentUser.UserID);
+          document.getElementById("total-logs-count").innerText = myPosts.length;
+          document.getElementById("public-logs-count").innerText = myPosts.filter((p) => p.Status === "Public" || p.Status === "สาธารณะ").length;
+
+          if (myPosts.length === 0) {
+            dashboardList.innerHTML = `<p class="text-center text-gray-400 py-8">คุณยังไม่มีบันทึกส่วนตัว</p>`;
+          } else {
+            dashboardList.innerHTML = myPosts
+              .map((post) => {
+                return `
+                  <div class="flex flex-col sm:flex-row bg-white dark:bg-midnightLight rounded-2xl p-4 shadow-sm items-center gap-4 border border-lavender/50 dark:border-gray-700 animate-fade-in">
+                      <img src="${getValidImageUrl(post.ImageURL)}" onclick="openLightbox(this.src)" class="w-24 h-24 object-cover rounded-xl cursor-pointer">
+                      <div class="flex-1 text-center sm:text-left">
+                          <h3 class="text-base font-bold text-midnight dark:text-lavender">${post.Title}</h3>
+                          <p class="text-xs text-gray-400">${post.Location} • ${post.Date}</p>
+                          <div class="flex gap-2 justify-center sm:justify-start mt-2">
+                              <span class="inline-block text-[10px] font-semibold px-2 py-0.5 ${post.Status === "Public" || post.Status === "สาธารณะ" ? "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400" : "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"} rounded-full">${post.Status}</span>
+                          </div>
+                      </div>
+                      <div class="flex gap-2 w-full sm:w-auto justify-center">
+                          <button onclick="editJournal('${encodeURIComponent(JSON.stringify(post))}')" class="p-2 bg-lavender text-midnight rounded-lg text-xs" title="แก้ไข"><i class="fa-solid fa-pen"></i></button>
+                          <button onclick="deleteJournal('${post.PostID}')" class="p-2 bg-red-100 text-red-600 rounded-lg text-xs" title="ลบ"><i class="fa-solid fa-trash"></i></button>
+                      </div>
+                  </div>
+                `;
+              }).join("");
+          }
+        }
+      }
+
+      function renderSkeletons() {
+        document.getElementById("feed-grid").innerHTML = Array(3).fill(`
+          <div class="bg-white dark:bg-midnightLight rounded-2xl overflow-hidden p-5 animate-pulse border border-transparent dark:border-gray-700">
+              <div class="bg-gray-300 dark:bg-gray-700 h-48 w-full rounded-xl mb-4"></div>
+              <div class="h-5 bg-gray-300 dark:bg-gray-700 rounded w-3/4 mb-2"></div>
+              <div class="h-4 bg-gray-300 dark:bg-gray-700 rounded w-full"></div>
+          </div>
+        `).join("");
+      }
+
+      function filterFeed() {
+        const query = document.getElementById("feed-search").value.toLowerCase();
+        const cards = document.getElementById("feed-grid").children;
+        for (let card of cards) {
+          if (!card.classList.contains("animate-pulse")) {
+            card.style.display = card.innerText.toLowerCase().includes(query) ? "block" : "none";
+          }
+        }
+      }
+
+      const postModal = document.getElementById("post-modal");
+      const postModalContent = document.getElementById("post-modal-content");
+
+      function openPostModal(post) {
+        currentViewingPost = post;
+        document.getElementById("modal-img").src = getValidImageUrl(post.ImageURL);
+        document.getElementById("modal-title").innerText = post.Title;
+        document.getElementById("modal-location").innerText = post.Location;
+        document.getElementById("modal-desc").innerText = post.Description;
+        document.getElementById("modal-date").innerText = post.Date || "";
+
+        const authorName = post.UserName || "นักเดินทาง";
+        document.getElementById("modal-username").innerText = authorName;
+        
+        if (post.UserAvatar && !post.UserAvatar.includes("photo-1507525428034")) {
+          document.getElementById("modal-avatar-container").innerHTML = `<img src="${post.UserAvatar}" class="w-full h-full object-cover" />`;
+        } else {
+          document.getElementById("modal-avatar-container").innerHTML = `<span>${authorName.substring(0, 2).toUpperCase()}</span>`;
+        }
+
+        postModal.classList.remove("hidden");
+        setTimeout(() => {
+          postModal.classList.remove("opacity-0");
+          postModalContent.classList.remove("scale-95");
+        }, 10);
+      }
+
+      function closePostModal() {
+        postModal.classList.add("opacity-0");
+        postModalContent.classList.add("scale-95");
+        setTimeout(() => {
+          postModal.classList.add("hidden");
+          currentViewingPost = null;
+        }, 300);
+      }
+
+      const lightbox = document.getElementById("lightbox");
+      const lightboxImg = document.getElementById("lightbox-img");
+      function openLightbox(src) {
+        if (window.event) window.event.stopPropagation();
+        lightboxImg.src = src;
+        lightbox.classList.remove("hidden");
+        setTimeout(() => {
+          lightbox.classList.remove("opacity-0");
+          lightboxImg.classList.remove("scale-95");
+        }, 10);
+      }
+      function closeLightbox(e) {
+        if (e.target === lightbox) {
+          lightbox.classList.add("opacity-0");
+          lightboxImg.classList.add("scale-95");
+          setTimeout(() => lightbox.classList.add("hidden"), 300);
+        }
+      }
+
+      const themeToggleBtn = document.getElementById("themeToggle");
+      const themeIcon = document.getElementById("themeIcon");
+      if (localStorage.theme === "dark" || (!("theme" in localStorage) && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        document.documentElement.classList.add("dark");
+        if (themeIcon) themeIcon.classList.replace("fa-moon", "fa-sun");
+      }
+      themeToggleBtn.addEventListener("click", () => {
+        document.documentElement.classList.toggle("dark");
+        if (document.documentElement.classList.contains("dark")) {
+          localStorage.theme = "dark";
+          themeIcon.classList.replace("fa-moon", "fa-sun");
+        } else {
+          localStorage.theme = "light";
+          themeIcon.classList.replace("fa-sun", "fa-moon");
+        }
+      });
+
+      // Chatbot Engine
+      const chatWindow = document.getElementById("chatWindow");
+      const formInputData = {};
+      let currentStep = 0;
+      let selectedFile = null;
+
+      const chatFlow = [
+        { field: "Title", type: "text", bot: "สวัสดีครับ! 🌿 บันทึกการเดินทางครั้งใหม่ของคุณชื่อว่าอะไร?" },
+        { field: "Location", type: "text", bot: "ฟังดูน่าสนุกนะ! แล้วสถานที่นี้อยู่ที่ไหนครับ?" },
+        { field: "Description", type: "text", bot: "ช่วยเล่ารายละเอียดความประทับใจให้ฟังหน่อยสิ ✨" },
+        { field: "Date", type: "date", bot: "ทริปนี้เกิดขึ้นเมื่อไหร่ครับ?" },
+        { field: "Status", type: "select", bot: "ต้องการบันทึกแบบส่วนตัว (Private) หรือแบ่งปันสู่สาธารณะ (Public) ครับ?" },
+        { field: "Image", type: "file", bot: "สุดท้ายแล้ว! ขอรูปถ่ายสวยๆ ประกอบทริปนี้ 1 รูปครับ 📸" },
+      ];
+
+      setTimeout(() => appendBotMessage(chatFlow[0].bot), 500);
+
+      function handleChatSubmit(e) {
+        e.preventDefault();
+        const step = chatFlow[currentStep];
+        let value = "";
+        if (step.type === "text" || step.type === "date") {
+          const input = document.getElementById(step.type === "date" ? "chatInputDate" : "chatInputText");
+          value = input.value.trim();
+          if (!value) return;
+          input.value = "";
+          appendUserMessage(value);
+          formInputData[step.field] = value;
+          nextStep();
+        } else if (step.type === "select") {
+          const select = document.getElementById("chatInputSelect");
+          value = select.value;
+          appendUserMessage(select.options[select.selectedIndex].text);
+          formInputData[step.field] = value;
+          nextStep();
+        }
+      }
+
+      function handleFileUpload(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        selectedFile = file;
+        const reader = new FileReader();
+        reader.onload = function (event) {
+          appendUserMessage(`<img src="${event.target.result}" class="w-32 rounded-lg mt-1">`);
+          nextStep();
+        };
+        reader.readAsDataURL(file);
+      }
+
+      function nextStep() {
+        currentStep++;
+        prepareInputUI();
+        if (currentStep < chatFlow.length) {
+          setTimeout(() => appendBotMessage(chatFlow[currentStep].bot), 600);
+        } else {
+          setTimeout(() => {
+            appendBotMessage("รับทราบครับ ข้อมูลครบถ้วนเรียบร้อย กำลังทำการบันทึกข้อมูลขึ้นคลาวด์... 🚀");
+            uploadAndSubmitToGAS();
+          }, 1000);
+        }
+      }
+
+      function prepareInputUI() {
+        const ui = {
+          text: document.getElementById("chatInputText"),
+          select: document.getElementById("chatInputSelect"),
+          date: document.getElementById("chatInputDate"),
+          file: document.getElementById("chatInputFileLabel"),
+          btn: document.getElementById("chatSendBtn"),
+        };
+        Object.values(ui).forEach((el) => el.classList.add("hidden"));
+
+        if (currentStep >= chatFlow.length) return;
+        const type = chatFlow[currentStep].type;
+        if (type === "file") {
+          ui.file.classList.replace("hidden", "flex");
+        } else {
+          ui[type].classList.remove("hidden");
+          ui.btn.classList.remove("hidden");
+          if (type === "text") ui.text.focus();
+        }
+      }
+
+      function appendBotMessage(text) {
+        chatWindow.insertAdjacentHTML("beforeend", `<div class="flex items-end gap-2 animate-fade-in"><div class="w-7 h-7 bg-leaf rounded-full flex items-center justify-center text-white text-xs"><i class="fa-solid fa-robot"></i></div><div class="bg-white dark:bg-midnightLight p-2.5 px-4 rounded-xl rounded-bl-none shadow-sm text-sm text-midnight dark:text-lavender">${text}</div></div>`);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+      }
+
+      function appendUserMessage(content) {
+        chatWindow.insertAdjacentHTML("beforeend", `<div class="flex items-end justify-end gap-2 animate-fade-in"><div class="bg-lavender dark:bg-matcha/20 p-2.5 px-4 rounded-xl rounded-br-none shadow-sm text-sm font-medium text-midnight dark:text-matcha">${content}</div></div>`);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+      }
+
+      function uploadAndSubmitToGAS() {
+        Swal.fire({ title: "กำลังบันทึกข้อมูล...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        const finalSubmit = (base64Str = "", mimeStr = "") => {
+          fetch(WEB_APP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain" },
+            body: JSON.stringify({
+              action: "createJournal",
+              UserID: currentUser.UserID,
+              Title: formInputData.Title,
+              Location: formInputData.Location,
+              Description: formInputData.Description,
+              Date: formInputData.Date,
+              Status: formInputData.Status,
+              ImageBase64: base64Str,
+              MimeType: mimeStr,
+            }),
+          })
+            .then((res) => res.json())
+            .then((resData) => {
+              if (resData.status) {
+                Swal.fire({ title: "บันทึกสำเร็จ! 🎉", text: "ข้อมูลการเดินทางถูกบันทึกเรียบร้อยแล้วครับ", icon: "success" }).then(() => {
+                  currentStep = 0;
+                  selectedFile = null;
+                  document.getElementById("chatInputFile").value = "";
+                  chatWindow.innerHTML = "";
+                  prepareInputUI();
+                  appendBotMessage(chatFlow[0].bot);
+                  fetchCloudData();
+                  switchTab("dashboard");
+                });
+              } else {
+                Swal.fire("เกิดข้อผิดพลาด", resData.message, "error");
+              }
+            })
+            .catch(() => Swal.fire("ข้อผิดพลาด", "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์คลาวด์ได้", "error"));
+        };
+
+        if (selectedFile) {
+          var reader = new FileReader();
+          reader.onload = (e) => finalSubmit(e.target.result, selectedFile.type);
+          reader.readAsDataURL(selectedFile);
+        } else {
+          finalSubmit();
+        }
+      }
+
+      async function deleteJournal(postId) {
+        const result = await Swal.fire({
+          title: "ยืนยันการลบ?",
+          text: "คุณต้องการลบบันทึกการเดินทางนี้ใช่หรือไม่? ข้อมูลจะถูกลบถาวร",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#d33",
+          cancelButtonColor: "#3085d6",
+          confirmButtonText: "ใช่, ลบเลย!",
+          cancelButtonText: "ยกเลิก",
+        });
+
+        if (result.isConfirmed) {
+          Swal.fire({ title: "กำลังลบข้อมูล...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+          try {
+            const response = await fetch(WEB_APP_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain" },
+              body: JSON.stringify({ action: "deleteJournal", PostID: postId, UserID: currentUser.UserID }),
+            });
+            const resData = await response.json();
+            if (resData.status) {
+              Swal.fire("ลบสำเร็จ!", "บันทึกของคุณถูกลบเรียบร้อยแล้ว", "success");
+              fetchCloudData();
+            } else {
+              Swal.fire("เกิดข้อผิดพลาด", resData.message, "error");
+            }
+          } catch (err) {
+            Swal.fire("ข้อผิดพลาด", "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้", "error");
+          }
+        }
+      }
+
+      async function editJournal(postJsonString) {
+        const post = JSON.parse(decodeURIComponent(postJsonString));
+        
+        let currentImageHtml = post.ImageURL 
+          ? `<img src="${getValidImageUrl(post.ImageURL)}" class="w-full h-36 object-cover rounded-xl border border-gray-200 dark:border-gray-700 shadow-inner">`
+          : `<div class="w-full h-36 bg-gray-100 dark:bg-midnight/50 flex items-center justify-center rounded-xl text-gray-400 text-xs">ไม่มีรูปภาพประกอบทริป</div>`;
+
+        listenSwalImagePreview("swal-file", "journal-preview-zone", false);
+
+        const { value: formValues } = await Swal.fire({
+          title: "📝 แก้ไขบันทึกการเดินทาง",
+          html:
+            `<div class="space-y-3 text-left font-sans text-midnight dark:text-lavender">` +
+            `  <div><label class="text-xs font-bold block mb-1">ชื่อทริป</label><input id="swal-title" class="swal2-input w-full !m-0 text-sm rounded-xl" value="${post.Title}"></div>` +
+            `  <div><label class="text-xs font-bold block mb-1">สถานที่</label><input id="swal-location" class="swal2-input w-full !m-0 text-sm rounded-xl" value="${post.Location}"></div>` +
+            `  <div><label class="text-xs font-bold block mb-1">รายละเอียด</label><textarea id="swal-desc" class="swal2-textarea w-full !m-0 h-24 text-sm rounded-xl">${post.Description}</textarea></div>` +
+            `  <div class="grid grid-cols-2 gap-2">` +
+            `     <div><label class="text-xs font-bold block mb-1">วันที่เดินทาง</label><input id="swal-date" type="date" class="swal2-input w-full !m-0 text-sm rounded-xl" value="${post.Date}"></div>` +
+            `     <div><label class="text-xs font-bold block mb-1">สถานะสิทธิ์</label><select id="swal-status" class="swal2-input w-full !m-0 text-sm rounded-xl">` +
+            `        <option value="Public" ${post.Status === "Public" || post.Status === "สาธารณะ" ? "selected" : ""}>🌍 สาธารณะ</option>` +
+            `        <option value="Private" ${post.Status === "Private" || post.Status === "ส่วนตัว" ? "selected" : ""}>🔒 ส่วนตัว</option>` +
+            `     </select></div>` +
+            `  </div>` +
+            `  <div class="bg-gray-50 dark:bg-midnight/30 p-3 rounded-2xl">` +
+            `     <label class="text-xs font-bold block mb-1 text-gray-400">ภาพประกอบทริป</label>` +
+            `     <div id="journal-preview-zone" class="mb-2.5">${currentImageHtml}</div>` +
+            `     <input type="file" id="swal-file" class="w-full text-xs" accept="image/*">` +
+            `  </div>` +
+            `</div>`,
+          focusConfirm: false,
+          showCancelButton: true,
+          confirmButtonText: "บันทึกการแก้ไข",
+          cancelButtonText: "ยกเลิก",
+          confirmButtonColor: "#557c67",
+          preConfirm: () => {
+            return {
+              title: document.getElementById("swal-title").value,
+              location: document.getElementById("swal-location").value,
+              desc: document.getElementById("swal-desc").value,
+              date: document.getElementById("swal-date").value,
+              status: document.getElementById("swal-status").value,
+              fileElement: document.getElementById("swal-file").files[0],
+            };
+          },
+        });
+
+        if (formValues) {
+          if (!formValues.title || !formValues.location) {
+            Swal.fire("ข้อมูลไม่ครบถ้วน", "กรุณากรอกชื่อทริปและสถานที่ด้วยครับ", "warning");
+            return;
+          }
+
+          Swal.fire({ title: "กำลังอัปเดตข้อมูล...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+          const sendEditRequest = (base64Str = "", mimeStr = "") => {
+            fetch(WEB_APP_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain" },
+              body: JSON.stringify({
+                action: "editJournal",
+                PostID: post.PostID,
+                UserID: currentUser.UserID,
+                Title: formValues.title,
+                Location: formValues.location,
+                Description: formValues.desc,
+                Date: formValues.date,
+                Status: formValues.status,
+                ImageBase64: base64Str,
+                MimeType: mimeStr,
+              }),
+            })
+              .then((res) => res.json())
+              .then((resData) => {
+                if (resData.status) {
+                  Swal.fire("สำเร็จ!", "แก้ไขข้อมูลบันทึกแล้ว", "success");
+                  fetchCloudData();
+                } else {
+                  Swal.fire("ล้มเหลว", resData.message, "error");
+                }
+              })
+              .catch(() => Swal.fire("ข้อผิดพลาด", "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้", "error"));
+          };
+
+          if (formValues.fileElement) {
+            const reader = new FileReader();
+            reader.onload = (e) => sendEditRequest(e.target.result, formValues.fileElement.type);
+            reader.readAsDataURL(formValues.fileElement);
+          } else {
+            sendEditRequest();
+          }
+        }
+      }
+
+      // ฟังก์ชันเปิดดูบอร์ดของผู้อื่น (แก้ไขจุดบกพร่องเรื่อง Quote ในปุ่มแล้วเรียบร้อย)
+      function viewUserBoard(userId, name, avatarUrl) {
+        if (window.event) window.event.stopPropagation();
+        
+        if (name === "นักเดินทาง" || !avatarUrl) {
+          Toast.fire({
+            icon: "info",
+            title: "ผู้ใช้ท่านนี้ตั้งค่าบัญชีเป็นส่วนตัว ไม่สามารถดูบอร์ดได้"
+          });
+          return;
+        }
+
+        const modal = document.getElementById("user-board-modal");
+        const content = document.getElementById("user-board-content");
+        const nameZone = document.getElementById("ub-username");
+        const avatarZone = document.getElementById("ub-avatar-container");
+        const listZone = document.getElementById("ub-posts-list");
+
+        nameZone.innerText = name;
+        if (avatarUrl && !avatarUrl.includes("photo-1507525428034")) {
+          avatarZone.innerHTML = `<img src="${avatarUrl}" class="w-full h-full object-cover" />`;
+        } else {
+          avatarZone.innerHTML = `<span>${name.substring(0, 2).toUpperCase()}</span>`;
+        }
+
+        const userPublicPosts = allPosts.filter((p) => p.UserID === userId && (p.Status === "Public" || p.Status === "สาธารณะ"));
+
+        if (userPublicPosts.length === 0) {
+          listZone.innerHTML = `<p class="text-center text-gray-400 py-6 text-sm">ผู้ใช้นี้ยังไม่ได้เปิดแชร์การเดินทางใดๆ สู่สาธารณะ</p>`;
+        } else {
+          listZone.innerHTML = userPublicPosts
+            .map((post) => {
+              const postStr = encodeURIComponent(JSON.stringify(post));
+              return `
+                <div class="flex bg-white dark:bg-midnightLight p-3.5 rounded-2xl shadow-xs border border-gray-100 dark:border-gray-800 items-center gap-4">
+                  <img src="${getValidImageUrl(post.ImageURL)}" class="w-16 h-16 object-cover rounded-xl shadow-xs">
+                  <div class="flex-1">
+                    <h4 class="text-sm font-bold text-midnight dark:text-lavender">${post.Title}</h4>
+                    <p class="text-[11px] text-gray-400"><i class="fa-solid fa-location-dot text-leaf mr-0.5"></i> ${post.Location} • ${post.Date}</p>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-1 mt-0.5">${post.Description}</p>
+                  </div>
+                  <button onclick="closeUserBoardModal(null, true); setTimeout(() => openPostModal(JSON.parse(decodeURIComponent('${postStr}'))), 350)" class="px-2.5 py-1.5 bg-gray-50 dark:bg-midnight hover:bg-leaf/10 dark:hover:bg-leaf/20 text-leaf font-semibold rounded-lg text-xs transition">
+                    เปิดอ่าน
+                  </button>
+                </div>
+              `;
+            }).join("");
+        }
+
+        modal.classList.remove("hidden");
+        setTimeout(() => {
+          modal.classList.remove("opacity-0");
+          content.classList.remove("scale-95");
+        }, 10);
+      }
+
+      function closeUserBoardModal(e, force = false) {
+        const modal = document.getElementById("user-board-modal");
+        const content = document.getElementById("user-board-content");
+        
+        if (force || (e && e.target === modal)) {
+          modal.classList.add("opacity-0");
+          content.classList.add("scale-95");
+          setTimeout(() => modal.classList.add("hidden"), 300);
+        }
+      }
+    </script>
+  </body>
+</html>
